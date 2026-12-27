@@ -1,0 +1,35 @@
+name: CI
+
+# Run on every Pull Request and every push to main
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download repo code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # npm ci = clean install from package-lock.json (stricter than npm install)
+      - name: Install dependencies
+        run: npm ci
+
+      # Like running mypy in Python
+      - name: Type-check TypeScript
+        run: npm run compile
+
+      - name: Build Chrome extension
+        run: npm run build
+
+      - name: Build Firefox / Zen extension
+        run: npm run build:firefox
