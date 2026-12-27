@@ -1,26 +1,21 @@
 import { loadAllPlaylistRows, scanPlaylistPage } from '../adapters/ytmusic/scanner';
+import type { ScanResult } from '../core/types';
 
-// Prevent overlapping scans if YouTube Music fires navigation events twice
 let isScanning = false;
 
-async function runScanIfOnPlaylist() {
-  if (!window.location.pathname.startsWith('/playlist')) return;
-  if (isScanning) return;
+async function handleScanRequest(): Promise<ScanResult> {
+  if (!window.location.pathname.startsWith('/playlist')) {
+    throw new Error('Open a YouTube Music playlist page first.');
+  }
+  if (isScanning) {
+    throw new Error('A scan is already running. Please wait.');
+  }
 
   isScanning = true;
   try {
-    console.log('[RestoreMyPlaylist] Loading full playlist...');
     await loadAllPlaylistRows();
-
-    const result = scanPlaylistPage();
-    console.log(
-      `[RestoreMyPlaylist] "${result.playlistTitle}": found ${result.unavailableTracks.length} unavailable out of ${result.totalTracks} tracks.`,
-    );
-    if (result.unavailableTracks.length > 0) {
-      console.table(result.unavailableTracks);
-    }
+    return scanPlaylistPage();
   } finally {
-    // Runs even if something throws an error (just like Python's try/finally!)
     isScanning = false;
   }
 }
@@ -28,10 +23,15 @@ async function runScanIfOnPlaylist() {
 export default defineContentScript({
   matches: ['https://music.youtube.com/*'],
   main() {
-    console.log('[RestoreMyPlaylist] Content script active!');
-    window.setTimeout(runScanIfOnPlaylist, 1500);
-    window.addEventListener('yt-navigate-finish', () => {
-      window.setTimeout(runScanIfOnPlaylist, 1000);
+    browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if (message?.type === 'SCAN_PLAYLIST') {
+        handleScanRequest()
+          .then((data) => sendResponse({ ok: true, data }))
+          .catch((err) => sendResponse({ ok: false, error: String(err) }));
+
+        // Crucial! Tells Chrome & Firefox to wait for our async sendResponse()
+        return true;
+      }
     });
   },
 });
