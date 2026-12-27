@@ -3,6 +3,7 @@ import {
   getVariantFlags,
   normalizeArtist,
   normalizeText,
+  splitArtists,
   tokenize,
 } from './normalizer';
 
@@ -26,41 +27,40 @@ export function scoreCandidate(
   const reasons: string[] = [];
 
   // 1. Title similarity (up to 45 pts)
+  let titlePts = 0;
   const targetTitle = normalizeText(target.title);
   const candTitle = normalizeText(candidate.title);
   if (targetTitle && targetTitle === candTitle) {
-    score += 45;
+    titlePts = 45;
     reasons.push('Exact title match');
   } else {
     const sim = jaccardSimilarity(
       tokenize(target.title),
       tokenize(candidate.title),
     );
-    const pts = Math.round(sim * 45);
-    score += pts;
-    if (pts > 0) reasons.push(`Title match (${Math.round(sim * 100)}%)`);
+    titlePts = Math.round(sim * 45);
+    if (titlePts > 0) reasons.push(`Title match (${Math.round(sim * 100)}%)`);
   }
+  score += titlePts;
 
-  // 2. Artist similarity (up to 30 pts)
+  // 2. Exact artist match (no fuzzy partial-name credit!)
   const targetArtist = normalizeArtist(target.artist);
   const candArtist = normalizeArtist(candidate.artist);
-  if (
-    targetArtist &&
-    candArtist &&
-    (targetArtist === candArtist ||
-      candArtist.includes(targetArtist) ||
-      targetArtist.includes(candArtist))
-  ) {
+  if (targetArtist && candArtist && targetArtist === candArtist) {
     score += 30;
-    reasons.push('Artist match');
+    reasons.push('Exact artist match');
   } else {
-    const sim = jaccardSimilarity(
-      tokenize(targetArtist),
-      tokenize(candArtist),
-    );
-    const pts = Math.round(sim * 30);
-    score += pts;
-    if (pts > 0) reasons.push(`Artist overlap (${Math.round(sim * 100)}%)`);
+    const targetList = splitArtists(target.artist);
+    const candList = new Set(splitArtists(candidate.artist));
+    const exactCollabMatch =
+      targetList.length > 0 && targetList.some((name) => candList.has(name));
+
+    if (exactCollabMatch) {
+      score += 25;
+      reasons.push('Exact artist match (collab)');
+    } else {
+      reasons.push('Artist does not match');
+    }
   }
 
   // 3. Duration closeness (up to 25 pts)
@@ -94,6 +94,12 @@ export function scoreCandidate(
   if (mismatch) {
     score -= 35;
     reasons.push('Different version (remix/live/slowed/etc.)');
+  }
+
+  // A completely unrelated title should never outrank an actual title match
+  if (titlePts === 0) {
+    score = Math.min(score, 5);
+    reasons.unshift('Title does not match');
   }
 
   return {

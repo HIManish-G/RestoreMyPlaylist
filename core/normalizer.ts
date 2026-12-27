@@ -36,6 +36,18 @@ export function normalizeArtist(artist: string): string {
   return normalizeText(artist.replace(/\s*-\s*topic\s*$/i, ''));
 }
 
+/**
+ * Splits "Artist A, Artist B & Artist C" into exact normalized artist names.
+ * Leaves "- Topic" out and keeps names like "Lil Nas X" intact.
+ */
+export function splitArtists(raw: string): string[] {
+  return raw
+    .replace(/\s*-\s*topic\s*$/i, '')
+    .split(/,|&|\s+(?:feat\.?|ft\.?|x)\s+/i)
+    .map((name) => normalizeText(name))
+    .filter((name) => name.length > 0);
+}
+
 /** Splits normalized text into a set of unique words (like set(text.split()) in Python) */
 export function tokenize(text: string): Set<string> {
   const cleaned = normalizeText(text);

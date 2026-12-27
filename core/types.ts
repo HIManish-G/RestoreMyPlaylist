@@ -35,3 +35,7 @@ export interface MatchResult {
   score: number;
   reasons: string[];
 }
+
+export type FindMatchesResponse =
+  | { ok: true; data: MatchResult[] }
+  | { ok: false; error: string };
