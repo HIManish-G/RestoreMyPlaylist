@@ -5,6 +5,10 @@ import {
 import { searchSongs } from '../adapters/ytmusic/search';
 import { rankCandidates } from '../core/matcher';
 import type { MatchResult, PlaylistTrack, ScanResult } from '../core/types';
+import {
+  getPlaylistIdFromUrl,
+  replaceTrackInPlaylist,
+} from '../adapters/ytmusic/playlist';
 
 let isScanning = false;
 
@@ -47,6 +51,17 @@ async function handleFindMatches(track: PlaylistTrack): Promise<MatchResult[]> {
   return ranked.slice(0, 3);
 }
 
+async function handleReplaceTrack(
+  oldTrack: PlaylistTrack,
+  newVideoId: string,
+): Promise<{ oldVideoId?: string; moved: boolean }> {
+  const playlistId = getPlaylistIdFromUrl();
+  if (!playlistId) {
+    throw new Error('Open the YouTube Music playlist page before replacing.');
+  }
+  return replaceTrackInPlaylist(playlistId, oldTrack, newVideoId);
+}
+
 export default defineContentScript({
   matches: ['https://music.youtube.com/*'],
   main() {
@@ -60,6 +75,17 @@ export default defineContentScript({
 
       if (message?.type === 'FIND_MATCHES' && message.track) {
         handleFindMatches(message.track as PlaylistTrack)
+          .then((data) => sendResponse({ ok: true, data }))
+          .catch((err) => sendResponse({ ok: false, error: String(err) }));
+        return true;
+      }
+
+      if (
+        message?.type === 'REPLACE_TRACK' &&
+        message.track &&
+        typeof message.newVideoId === 'string'
+      ) {
+        handleReplaceTrack(message.track as PlaylistTrack, message.newVideoId)
           .then((data) => sendResponse({ ok: true, data }))
           .catch((err) => sendResponse({ ok: false, error: String(err) }));
         return true;

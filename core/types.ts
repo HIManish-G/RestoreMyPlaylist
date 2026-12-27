@@ -39,3 +39,17 @@ export interface MatchResult {
 export type FindMatchesResponse =
   | { ok: true; data: MatchResult[] }
   | { ok: false; error: string };
+
+export type ReplaceTrackResponse =
+  | { ok: true; data: { oldVideoId?: string; moved: boolean } }
+  | { ok: false; error: string };
+
+export interface ReplacementLogEntry {
+  playlistId?: string;
+  oldTitle: string;
+  oldArtist: string;
+  oldVideoId?: string;
+  newTitle: string;
+  newVideoId: string;
+  replacedAt: string;
+}
