@@ -34,7 +34,7 @@ export async function loadAllPlaylistRows(maxRounds = 30): Promise<number> {
     prevCount = currentCount;
 
     // Scroll the last row into view (works even inside custom scroll containers)
-    rows[currentCount - 1].scrollIntoView({ behavior: 'instant', block: 'end' });
+    rows[currentCount - 1]?.scrollIntoView({ behavior: 'instant', block: 'end' });
 
     // Poll briefly so we move on as soon as the next batch loads (up to ~3s wait)
     for (let attempt = 0; attempt < 10; attempt++) {

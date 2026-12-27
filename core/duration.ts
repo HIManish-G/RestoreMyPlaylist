@@ -7,17 +7,22 @@ export function parseDurationToSeconds(
 ): number | undefined {
   if (!text) return undefined;
 
-  // Python equivalent: parts = [int(x) for x in text.strip().split(":")]
   const parts = text.trim().split(':').map(Number);
-
-  // If any piece wasn't a real number (NaN = "Not a Number"), bail out
   if (parts.some((n) => Number.isNaN(n))) return undefined;
 
   if (parts.length === 2) {
-    return parts[0] * 60 + parts[1]; // minutes:seconds
+    const [minutes, seconds] = parts;
+    if (minutes === undefined || seconds === undefined) return undefined;
+    return minutes * 60 + seconds;
   }
+
   if (parts.length === 3) {
-    return parts[0] * 3600 + parts[1] * 60 + parts[2]; // hours:minutes:seconds
+    const [hours, minutes, seconds] = parts;
+    if (hours === undefined || minutes === undefined || seconds === undefined) {
+      return undefined;
+    }
+    return hours * 3600 + minutes * 60 + seconds;
   }
+
   return undefined;
 }
