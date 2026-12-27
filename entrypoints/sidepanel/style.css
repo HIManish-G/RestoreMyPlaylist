@@ -99,6 +99,19 @@ header h1 {
   border-radius: 8px;
 }
 
+.track-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn.small {
+  align-self: flex-start;
+  padding: 5px 10px;
+  font-size: 11px;
+  border-radius: 6px;
+}
+
 .track-title {
   font-weight: 600;
   margin-bottom: 3px;
@@ -107,4 +120,70 @@ header h1 {
 .track-meta {
   color: var(--muted);
   font-size: 12px;
+}
+
+.matches {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.match-row {
+  padding: 7px 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.match-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.score-badge {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.score-high {
+  background: #14532d;
+  color: #86efac;
+}
+
+.score-mid {
+  background: #713f12;
+  color: #fde047;
+}
+
+.score-low {
+  background: #3f3f46;
+  color: #d4d4d8;
+}
+
+.match-meta {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.match-link {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #60a5fa;
+  text-decoration: none;
+}
+
+.match-link:hover {
+  text-decoration: underline;
 }
