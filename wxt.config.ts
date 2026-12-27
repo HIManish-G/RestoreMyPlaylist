@@ -10,6 +10,10 @@ export default defineConfig({
     // Minimal permissions = faster Chrome & Firefox store approval
     permissions: ['storage'],
 
+    action: {
+      default_title: 'RestoreMyPlaylist',
+    },
+
     // Only allow our extension to run on YouTube Music (nowhere else!)
     host_permissions: ['https://music.youtube.com/*'],
 

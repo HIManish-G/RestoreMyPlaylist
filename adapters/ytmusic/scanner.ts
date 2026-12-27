@@ -111,6 +111,7 @@ export function scanPlaylistPage(): ScanResult {
   return {
     playlistTitle,
     totalTracks: tracks.length,
+    allTracks: tracks,
     unavailableTracks: tracks.filter((t) => t.isUnavailable),
     scannedAt: new Date().toISOString(),
   };
