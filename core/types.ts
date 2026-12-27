@@ -20,3 +20,18 @@ export interface ScanResult {
 export type ScanResponse =
   | { ok: true; data: ScanResult }
   | { ok: false; error: string };
+
+export interface SearchCandidate {
+  videoId: string;
+  title: string;
+  artist: string;
+  album?: string;
+  durationText?: string;
+  durationSeconds?: number;
+}
+
+export interface MatchResult {
+  candidate: SearchCandidate;
+  score: number;
+  reasons: string[];
+}

@@ -27,6 +27,9 @@ jobs:
       # Like running mypy in Python
       - name: Type-check TypeScript
         run: npm run compile
+      
+      - name: Run unit tests
+        run: npm test
 
       - name: Build Chrome extension
         run: npm run build
