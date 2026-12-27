@@ -2,6 +2,8 @@ import type {
   FindMatchesResponse,
   MatchResult,
   PlaylistTrack,
+  ReplacementLogEntry,
+  ReplaceTrackResponse,
   ScanResponse,
   ScanResult,
 } from '../../core/types';
@@ -25,7 +27,21 @@ async function getActiveYtMusicTabId(): Promise<number | null> {
   return tab.id;
 }
 
-function renderMatches(container: HTMLElement, matches: MatchResult[]) {
+async function logReplacement(entry: ReplacementLogEntry) {
+  const stored = await browser.storage.local.get('replacementHistory');
+  const history = Array.isArray(stored.replacementHistory)
+    ? (stored.replacementHistory as ReplacementLogEntry[])
+    : [];
+  history.unshift(entry);
+  await browser.storage.local.set({ replacementHistory: history.slice(0, 200) });
+}
+
+function renderMatches(
+  container: HTMLElement,
+  matches: MatchResult[],
+  track: PlaylistTrack,
+  cardEl: HTMLElement,
+) {
   container.hidden = false;
   container.replaceChildren();
 
@@ -79,7 +95,75 @@ function renderMatches(container: HTMLElement, matches: MatchResult[]) {
     preview.rel = 'noopener noreferrer';
     preview.textContent = 'Preview song ↗';
 
-    row.append(top, meta, reasons, preview);
+    const actionsRow = document.createElement('div');
+    actionsRow.className = 'match-actions';
+
+    const replaceBtn = document.createElement('button');
+    replaceBtn.className = 'btn replace';
+    replaceBtn.textContent = 'Replace';
+
+    replaceBtn.addEventListener('click', async () => {
+      replaceBtn.disabled = true;
+      replaceBtn.textContent = 'Replacing...';
+      try {
+        const tabId = await getActiveYtMusicTabId();
+        if (!tabId) {
+          statusEl.textContent =
+            'Switch to your YouTube Music playlist tab first.';
+          replaceBtn.disabled = false;
+          replaceBtn.textContent = 'Replace';
+          return;
+        }
+
+        const res = (await browser.tabs.sendMessage(tabId, {
+          type: 'REPLACE_TRACK',
+          track,
+          newVideoId: match.candidate.videoId,
+        })) as ReplaceTrackResponse | undefined;
+
+        if (!res || !res.ok) {
+          statusEl.textContent =
+            res?.error ?? 'Replace failed. Refresh YT Music and retry.';
+          replaceBtn.disabled = false;
+          replaceBtn.textContent = 'Replace';
+          return;
+        }
+
+        await logReplacement({
+          oldTitle: track.title,
+          oldArtist: track.artist,
+          oldVideoId: res.data.oldVideoId,
+          newTitle: match.candidate.title,
+          newVideoId: match.candidate.videoId,
+          replacedAt: new Date().toISOString(),
+        });
+
+        statusEl.textContent = res.data.moved
+          ? `Replaced "${track.title}" in place! Refresh the playlist to verify.`
+          : `Replaced "${track.title}" (added at bottom). Refresh to verify.`;
+
+        container.replaceChildren();
+        const done = document.createElement('div');
+        done.className = 'replaced-badge';
+        done.textContent = `✓ Replaced with "${match.candidate.title}"`;
+        container.append(done);
+
+        // Disable the card's Find Match button so it can't be replaced twice
+        const findButton = cardEl.querySelector('button');
+        if (findButton) {
+          findButton.disabled = true;
+          findButton.textContent = 'Replaced';
+        }
+      } catch {
+        statusEl.textContent =
+          'Could not reach YT Music. Refresh the tab and retry.';
+        replaceBtn.disabled = false;
+        replaceBtn.textContent = 'Replace';
+      }
+    });
+
+    actionsRow.append(preview, replaceBtn);
+    row.append(top, meta, reasons, actionsRow);
     container.append(row);
   }
 }
@@ -88,6 +172,7 @@ async function findMatchesForTrack(
   track: PlaylistTrack,
   btn: HTMLButtonElement,
   container: HTMLElement,
+  cardEl: HTMLElement,
 ) {
   btn.disabled = true;
   btn.textContent = 'Searching...';
@@ -109,17 +194,21 @@ async function findMatchesForTrack(
       container.replaceChildren();
       const err = document.createElement('div');
       err.className = 'match-meta';
-      err.textContent = response?.error ?? 'Search failed. Refresh YT Music and retry.';
+      err.textContent =
+        response?.error ?? 'Search failed. Refresh YT Music and retry.';
       container.append(err);
       return;
     }
 
-    renderMatches(container, response.data);
+    renderMatches(container, response.data, track, cardEl);
   } catch {
-    statusEl.textContent = 'Could not reach YT Music. Refresh the tab and retry.';
+    statusEl.textContent =
+      'Could not reach YT Music. Refresh the tab and retry.';
   } finally {
-    btn.disabled = false;
-    btn.textContent = 'Find Match';
+    if (btn.textContent !== 'Replaced') {
+      btn.disabled = false;
+      btn.textContent = 'Find Match';
+    }
   }
 }
 
@@ -166,7 +255,7 @@ function renderScan(result: ScanResult) {
     matchesBox.hidden = true;
 
     findBtn.addEventListener('click', () => {
-      findMatchesForTrack(track, findBtn, matchesBox);
+      findMatchesForTrack(track, findBtn, matchesBox, li);
     });
 
     header.append(info, findBtn);
